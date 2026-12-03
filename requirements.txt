@@ -1,0 +1,30 @@
+# Google GenAI SDK (Official)
+google-genai>=1.0.0
+
+# Database & ORM
+sqlalchemy[asyncio]>=2.0.0
+alembic>=1.13.0
+psycopg[binary]>=3.1.0
+asyncpg>=0.30.0
+greenlet>=3.0.0
+
+# Environment Configuration
+python-dotenv>=1.0.0
+
+# Web Framework & Rate Limiting
+fastapi>=0.110.0
+uvicorn>=0.28.0
+slowapi>=0.1.9
+redis>=5.0.0
+
+# Authentication & Security
+bcrypt>=4.0.0
+pyjwt>=2.8.0
+
+# Data Validation & Utilities
+pydantic>=2.0.0
+httpx>=0.28.0
+
+# Testing
+pytest>=8.0.0
+pytest-asyncio>=0.23.0

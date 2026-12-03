@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech101 Admin</title>
+  <link rel="icon" type="image/svg+xml" href="./tech101-mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./admin.css" />
+</head>
+<body>
+  <!-- Auth Loading Gate -->
+  <section id="auth-loading-view" class="centered-view" aria-live="polite">
+    <div class="auth-card compact-card">
+      <div class="logo-circle">
+        <img src="./tech101-mark.svg" alt="Tech101" />
+      </div>
+      <p class="muted-note">Loading...</p>
+    </div>
+  </section>
+
+  <!-- Sign-in View -->
+  <section id="login-view" class="centered-view" hidden>
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="logo-circle">
+          <img src="./tech101-mark.svg" alt="Tech101" />
+        </div>
+        <div>
+          <h1>Tech101 Admin</h1>
+          <div class="status-row">
+            <span id="login-status-dot" class="status-dot connecting" aria-hidden="true"></span>
+            <span id="login-status-text" class="status-label">Connecting...</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="login-error" class="alert error" role="alert" hidden>
+        <span id="login-error-text"></span>
+      </div>
+
+      <form id="login-form" class="auth-form" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input
+            id="login-username"
+            type="text"
+            name="username"
+            autocomplete="username"
+            minlength="3"
+            maxlength="50"
+            placeholder="admin"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Password</span>
+          <div class="password-wrap">
+            <input
+              id="login-password"
+              type="password"
+              name="password"
+              autocomplete="current-password"
+              minlength="6"
+              maxlength="128"
+              placeholder="Password"
+              required
+            />
+            <button id="toggle-password-btn" class="text-toggle" type="button" aria-label="Show password">
+              Show
+            </button>
+          </div>
+        </label>
+
+        <button id="login-submit-btn" class="btn primary full-width" type="submit">
+          Sign in
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Clean Minimal Admin Workspace -->
+  <div id="workspace-view" class="workspace" hidden>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="logo-circle small">
+          <img src="./tech101-mark.svg" alt="Tech101" />
+        </div>
+        <h1>Tech101 Knowledge Base</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="change-password-btn" class="btn secondary" type="button">
+          Change password
+        </button>
+        <button id="logout-btn" class="btn secondary" type="button">
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <div id="workspace-banner" class="alert" role="status" hidden>
+        <span id="workspace-banner-text"></span>
+        <button id="workspace-banner-dismiss" class="alert-close" type="button" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <section id="kb-card" class="kb-card" aria-label="Knowledge Base Manager">
+        <div class="card-bar">
+          <div class="card-bar-left">
+            <div class="segmented" role="tablist" aria-label="View mode">
+              <button
+                id="mode-preview-btn"
+                class="seg-btn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+              >
+                Preview
+              </button>
+              <button
+                id="mode-edit-btn"
+                class="seg-btn active"
+                type="button"
+                role="tab"
+                aria-selected="true"
+              >
+                Edit
+              </button>
+            </div>
+            <span id="dirty-indicator" class="state-note" hidden>Unsaved</span>
+          </div>
+
+          <div class="card-bar-right">
+            <input id="md-file-input" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden />
+            <button id="upload-md-btn" class="btn secondary" type="button">
+              Upload .md
+            </button>
+            <button id="delete-kb-btn" class="btn danger-outline" type="button" hidden>
+              Delete
+            </button>
+            <button id="save-kb-btn" class="btn primary" type="button" disabled>
+              Save
+            </button>
+          </div>
+        </div>
+
+        <div id="editor-dropzone" class="card-body">
+          <textarea
+            id="md-editor"
+            class="md-editor"
+            placeholder="Upload a .md file or write your Markdown knowledge base here..."
+            aria-label="Markdown editor"
+            spellcheck="true"
+          ></textarea>
+
+          <div id="md-preview" class="md-preview" hidden aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-title" hidden>
+    <div class="modal-card">
+      <h2 id="confirm-title">Delete knowledge base?</h2>
+      <p id="confirm-body">This removes the active Markdown document from PostgreSQL.</p>
+      <div class="modal-actions">
+        <button id="confirm-cancel-btn" class="btn secondary" type="button">Cancel</button>
+        <button id="confirm-accept-btn" class="btn danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="password-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="password-modal-title" hidden>
+    <div class="modal-card">
+      <h2 id="password-modal-title">Change admin password</h2>
+      <p>Use at least 12 characters (max 72 UTF-8 bytes). Changing your password signs out other sessions.</p>
+
+      <div id="password-error" class="alert error modal-alert" role="alert" hidden>
+        <span id="password-error-text"></span>
+      </div>
+
+      <form id="password-form" class="modal-form" novalidate>
+        <label class="field">
+          <span>Current password</span>
+          <input
+            id="current-password-input"
+            type="password"
+            autocomplete="current-password"
+            maxlength="128"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>New password</span>
+          <input
+            id="new-password-input"
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="72"
+            placeholder="At least 12 characters"
+            required
+          />
+        </label>
+
+        <label class="field">
+          <span>Confirm new password</span>
+          <input
+            id="confirm-password-input"
+            type="password"
+            autocomplete="new-password"
+            minlength="12"
+            maxlength="72"
+            required
+          />
+        </label>
+
+        <div class="modal-actions">
+          <button id="password-cancel-btn" class="btn secondary" type="button">Cancel</button>
+          <button id="password-submit-btn" class="btn primary" type="submit">Update password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="./admin.js" defer></script>
+</body>
+</html>

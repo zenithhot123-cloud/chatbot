@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tech101_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tech101}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tech101_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-tech101_chatbot}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tech101} -d ${POSTGRES_DB:-tech101_chatbot}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: tech101_redis
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${REDIS_PORT:-6379}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command:
+      - sh
+      - -c
+      - |
+        if [ -n "$$REDIS_PASSWORD" ]; then
+          exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"
+        else
+          exec redis-server --appendonly yes
+        fi
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          if [ -n "$$REDIS_PASSWORD" ]; then
+            REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping
+          else
+            redis-cli ping
+          fi
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build: .
+    container_name: tech101_api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: ${CONTAINER_DATABASE_URL:-postgresql+asyncpg://${POSTGRES_USER:-tech101}:${POSTGRES_PASSWORD:-tech101_change_me}@postgres:5432/${POSTGRES_DB:-tech101_chatbot}}
+      REDIS_URL: ${CONTAINER_REDIS_URL:-redis://redis:6379/0}
+      HOST: 0.0.0.0
+      PORT: ${PORT:-8000}
+      TRUSTED_PROXY_IPS: ${CONTAINER_TRUSTED_PROXY_IPS:-172.16.0.0/12}
+      FORWARDED_ALLOW_IPS: ${CONTAINER_FORWARDED_ALLOW_IPS:-172.16.0.0/12}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: tech101_frontend
+    restart: unless-stopped
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
